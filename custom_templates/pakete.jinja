@@ -183,6 +183,8 @@
 {%- set name = p.sender or records.get(code, {}).get('sender', '') or (seller ~ ' (Verkäufer)' if seller else '') -%}
 {%- if name -%}
 {{ name }}
+{%- elif p.contents | default('', true) | trim -%}
+{{ p.contents | default('', true) | trim }}
 {%- elif carrier == 'amazon' -%}Amazon
 {%- else -%}
 {%- set quelle = namespace(amazon=false) -%}
