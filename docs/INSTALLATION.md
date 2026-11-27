@@ -49,3 +49,9 @@ Für den am 21. Oktober live geprüften direkten UPS-Transportfix gibt es ein ge
 ## Datenschutz
 
 `secrets.yaml`, `.storage`, Mail-Inhalte, Sendungsverläufe, HAR-Dateien, Captures und erzeugte ZIPs sind ausgeschlossen. Private Repository-Sichtbarkeit ersetzt keine Geheimnisbereinigung. Vor einer späteren Veröffentlichung erneut Rechte, Beispieldaten und gesamte Git-Historie prüfen.
+
+## Shelly-Versandstatus
+
+Kopiere `packages/shelly_tracking.yaml` in dein Home-Assistant-Paketverzeichnis. Das Paket verwendet die bestehende IMAP-Integration mit `imap_content` sowie die DHL- und Parcel-Aggregator-Integrationen. Kopiere auch die aktuelle `custom_templates/pakete.jinja` und starte Home Assistant neu.
+
+Neue Shelly-Versandmails mit einem passenden Trackinglink werden als DHL-Sendungen erfasst. Solange Parcel Aggregator keinen Datensatz für die Nummer liefert, ruft Home Assistant den Shelly-Tracker alle 30 Minuten und beim Eingang einer passenden Mail ab. Der Fallback bleibt bis zu 14 Tage ab Erfassung sichtbar.

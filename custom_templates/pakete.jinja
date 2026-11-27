@@ -325,6 +325,25 @@
 {%- set ns.l = ns.l + [p] -%}
 {%- set ns.seen = ns.seen + [key] -%}
 {%- endif -%}{%- endfor -%}{%- endif -%}
+{%- if bucket in ['incoming_parcels', 'delivered_parcels'] -%}
+{%- set statuses = state_attr('sensor.shelly_paketstatus', 'records') or {} -%}
+{%- set native = namespace(codes=[]) -%}
+{%- for other in ['incoming_parcels', 'en_route_to_pickup_point', 'awaiting_pickup', 'delivered_parcels'] -%}
+{%- set native.codes = native.codes + (state_attr(agg ~ other, 'parcels') or []
+  | selectattr('barcode', 'defined') | map(attribute='barcode') | map('string') | list) -%}
+{%- endfor -%}
+{%- for code, timestamp in (state_attr('sensor.shelly_paketankuendigungen', 'records') or {}).items() -%}
+{%- set record = statuses.get(code, {}) -%}
+{%- set status = record.get('status', 'registered') -%}
+{%- set delivered = status == 'delivered' -%}
+{%- if delivered == (bucket == 'delivered_parcels') and code not in native.codes and code not in ns.seen
+  and timestamp >= as_timestamp(now() - timedelta(days=14)) -%}
+{%- set ns.l = ns.l + [dict(barcode=code, carrier='DHL', sender=none, contents='Shelly Europe',
+  status=status, delivered=delivered, delivered_at=record.get('day') if delivered else none,
+  planned_from=none, planned_to=none, pickup_point=none, url='https://orders-tracker.com/?wb=' ~ (code | urlencode))] -%}
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
 {%- if bucket == 'incoming_parcels' -%}
 {%- set filtered = namespace(l=[], excluded=[]) -%}
 {%- for other in ['en_route_to_pickup_point', 'awaiting_pickup', 'delivered_parcels'] -%}
