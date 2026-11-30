@@ -1,0 +1,64 @@
+template:
+  - triggers:
+      - trigger: event
+        event_type: paket_mail_liefertermin
+    sensor:
+      - name: Paket Mail Liefertermine
+        unique_id: paket_mail_liefertermine
+        state: "{{ now().isoformat() }}"
+        attributes:
+          termine: >-
+            {% set keep = (this.attributes.get('termine') or {}).items()
+              | selectattr('1', 'ge', now().date().isoformat()) | list %}
+            {{ dict(keep + [(trigger.event.data.code | string, trigger.event.data.day)]) }}
+
+automation:
+  - id: dhl_mail_liefertermin
+    alias: DHL Zustelltermin aus Versandmail übernehmen
+    triggers:
+      - trigger: event
+        event_type: imap_content
+        event_data:
+          initial: true
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.event.data.sender | default('', true) | lower | trim
+            | regex_search('(?:^|<)[a-z0-9._%+-]+@(?:dhl[.]de|dhl[.]com|deutschepost[.]de)>?$') }}
+    actions:
+      - action: imap.fetch
+        continue_on_error: true
+        data:
+          entry: "{{ trigger.event.data.entry_id }}"
+          uid: "{{ trigger.event.data.uid }}"
+        response_variable: mail
+      - variables:
+          body: >-
+            {{ ((mail | default({}, true)).get('text') or trigger.event.data.text | default('', true))
+              | replace('&nbsp;', ' ') | regex_replace('<[^>]+>', ' ') }}
+          reference: "{{ now().date().isoformat() }}"
+      - variables:
+          codes: >-
+            {{ body | upper | regex_findall('(?<![A-Z0-9])(?:JJD[0-9]{18,24}|[A-Z]{2}[0-9]{9}[A-Z]{2}|[0-9]{20,22})(?![A-Z0-9])')
+              | unique | list }}
+          dates: >-
+            {{ body | regex_findall('(?is)(?:voraussichtlich(?:e[snr]?)?|geplante zustellung)[^0-9<>]{0,80}([0-9]{1,2})[.]\s*([0-9]{1,2})[.](?:\s*([0-9]{4})(?![0-9]))?[^a-z0-9<>]{0,30}(?:zugestellt|bei dir|an)') | unique | list
+              if 'voraussichtlich' in (body | lower) or 'geplante zustellung' in (body | lower) else [] }}
+      - condition: template
+        value_template: "{{ codes | length == 1 and dates | length == 1 }}"
+      - variables:
+          day: >-
+            {% set d, m, y = dates[0] %}
+            {% set ref = strptime(reference, '%Y-%m-%d').date() %}
+            {% set date_key = '%02d-%02d' | format(m | int, d | int) %}
+            {% set year = y | int if y else ref.year + (1 if ref.month == 12 and m | int == 1 else 0) %}
+            {% set result = strptime(year ~ '-' ~ date_key, '%Y-%m-%d', none) %}
+            {{ result.date().isoformat() if result and ref <= result.date() <= ref + timedelta(days=31) else '' }}
+      - condition: template
+        value_template: "{{ day | length == 10 }}"
+      - event: paket_mail_liefertermin
+        event_data:
+          code: "{{ codes[0] }}"
+          day: "{{ day }}"
+    mode: queued
+    max: 10

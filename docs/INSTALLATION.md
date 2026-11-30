@@ -55,3 +55,7 @@ Für den am 21. Oktober live geprüften direkten UPS-Transportfix gibt es ein ge
 Kopiere `packages/shelly_tracking.yaml` in dein Home-Assistant-Paketverzeichnis. Das Paket verwendet die bestehende IMAP-Integration mit `imap_content` sowie die DHL- und Parcel-Aggregator-Integrationen. Kopiere auch die aktuelle `custom_templates/pakete.jinja` und starte Home Assistant neu.
 
 Neue Shelly-Versandmails mit einem passenden Trackinglink werden als DHL-Sendungen erfasst. Solange Parcel Aggregator keinen Datensatz für die Nummer liefert, ruft Home Assistant den Shelly-Tracker alle 30 Minuten und beim Eingang einer passenden Mail ab. Der Fallback bleibt bis zu 14 Tage ab Erfassung sichtbar.
+
+## DHL-Zustelltermine aus Versandmails
+
+Kopiere `packages/dhl_mail_liefertermine.yaml` in dein Home-Assistant-Paketverzeichnis und aktualisiere `custom_templates/pakete.jinja`. Die Automation nutzt neue `imap_content`-Ereignisse der bestehenden IMAP-Integration. Sie übernimmt eindeutige Zustelltermine aus DHL-Versandmails. Ein Termin oder Zeitfenster aus der DHL-Integration hat Vorrang.

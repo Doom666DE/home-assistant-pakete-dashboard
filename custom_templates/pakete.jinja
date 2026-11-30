@@ -353,6 +353,11 @@
 {%- endfor -%}{%- endfor -%}
 {%- for p in ns.l -%}
 {%- set code = (p.barcode or p.url or '') | string | upper | replace(' ', '') -%}
+{%- set mail_day = (state_attr('sensor.paket_mail_liefertermine', 'termine') or {}).get(code) -%}
+{%- if (p.carrier | default('', true) | lower).split(' (')[0] == 'dhl'
+  and not p.planned_from and not p.planned_to and mail_day and mail_day >= now().date().isoformat() -%}
+{%- set p = dict(p, planned_from=mail_day) -%}
+{%- endif -%}
 {%- if p.status not in ['at_pickup_point', 'delivered'] and not p.delivered and (not code or code not in filtered.excluded) -%}
 {%- set filtered.l = filtered.l + [p] -%}
 {%- endif -%}{%- endfor -%}
