@@ -19,7 +19,9 @@ template:
             {% set previous = (this.attributes.get('records') or {}).items()
               | rejectattr('0', 'eq', code) | selectattr('1.checked', 'ge', cutoff) | list %}
             {{ dict(previous + [(code, dict(status=trigger.event.data.status,
-              day=trigger.event.data.day, checked=as_timestamp(now())))]) }}
+              day=trigger.event.data.day,
+              dhl_code=trigger.event.data.dhl_code | default(none) or (this.attributes.get('records') or {}).get(code, {}).get('dhl_code'),
+              checked=as_timestamp(now())))]) }}
   - triggers:
       - trigger: event
         event_type: shelly_parcel_announced
@@ -106,12 +108,10 @@ automation:
               response_variable: page
               continue_on_error: true
             - variables:
-                statuses: >-
+                events: >-
                   {{ (page.content | default('') | string) | regex_findall(
-                    '(?is)<strong>Status:</strong>\s*</div>\s*<div[^>]*>\s*<div>\s*([^<]+)') }}
-                days: >-
-                  {{ (page.content | default('') | string) | regex_findall(
-                    '(?is)([0-9]{4}-[0-9]{2}-[0-9]{2}) [0-9:]{8}\s*</div>\s*</div>\s*</div>\s*<div[^>]*>\s*<div[^>]*>\s*<strong>Status:</strong>') }}
+                    '(?is)([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8})\s*</div>\s*</div>\s*</div>\s*<div[^>]*>\s*<div[^>]*>\s*<strong>Status:</strong>\s*</div>\s*<div[^>]*>\s*<div>\s*([^<]+)')
+                    | sort(attribute='0', reverse=true) | list }}
                 status_map:
                   information received: registered
                   awaiting pickup: registered
@@ -125,13 +125,16 @@ automation:
             - if:
                 - condition: template
                   value_template: >-
-                    {{ page.status | default(0) == 200 and statuses | length > 0
-                      and (statuses[0] | trim | lower) in status_map }}
+                    {{ page.status | default(0) == 200 and events | length > 0
+                      and (events[0][1] | trim | lower) in status_map }}
               then:
                 - event: shelly_parcel_status_received
                   event_data:
                     code: "{{ repeat.item }}"
-                    status: "{{ status_map[statuses[0] | trim | lower] }}"
-                    day: "{{ days[0] if days | length == statuses | length else none }}"
+                    status: "{{ status_map[events[0][1] | trim | lower] }}"
+                    day: "{{ events[0][0][:10] }}"
+                    dhl_code: >-
+                      {{ page.content | regex_findall('https://www[.]dhl[.]de/[^"<> ]+[?]piececode=(JJD[0-9]{18,24})(?![0-9])')
+                        | first | default(none) }}
     mode: queued
     max: 10
