@@ -23,9 +23,10 @@ def replace(path, content):
 
 
 def apply(base):
-    rules = json.loads((HERE / "rules.json").read_text(encoding="utf-8"))
     manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     version = manifest["version"]
+    rules_file = "rules-1.6.0.json" if version == "1.6.0" else "rules.json"
+    rules = json.loads((HERE / rules_file).read_text(encoding="utf-8"))
     changes = {}
     for name, replacements in rules.items():
         path = base / name

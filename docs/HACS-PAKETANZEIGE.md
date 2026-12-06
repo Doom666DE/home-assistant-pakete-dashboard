@@ -55,3 +55,6 @@ wenn die vorgesehenen Codestellen passen. Vor dem Schreiben sichert sie
 die betroffenen Dateien in `/config/amazon_seller_guard/backups`. Home
 Assistant meldet eine Wiederherstellung und den dafür nötigen Neustart.
 Bei einer inkompatiblen Version erscheint eine Meldung zur Prüfung.
+### Amazon 1.6.0
+
+Für Amazon 1.6.0 verwendet die Absicherung versionsspezifische Patchregeln. Sind die nativen Verkäuferdaten leer, sucht der Fallback in den Bestelldetails nach „Verkauf durch“ und übernimmt nur eindeutig zugeordnete Verkäufer. Pro Aktualisierung wird höchstens eine zusätzliche Bestellseite geladen.
